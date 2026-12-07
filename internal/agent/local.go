@@ -221,6 +221,17 @@ func (a *Agent) LocalHandler() http.Handler {
 	h("GET /v1/policy/{id}", func(ctx context.Context, r *http.Request) (any, error) {
 		return a.App.PolicyStatus(ctx, r.PathValue("id"))
 	})
+	// heain-core C29-a: a signed receipt for an approved proposal of this app
+	h("POST /v1/policy/{id}/receipt", func(ctx context.Context, r *http.Request) (any, error) {
+		var q struct {
+			Params json.RawMessage `json:"params"`
+			Tenant string          `json:"tenant"`
+		}
+		if err := decode(r, &q); err != nil {
+			return nil, err
+		}
+		return a.App.PolicyReceipt(ctx, r.PathValue("id"), q.Params, q.Tenant)
+	})
 	h("POST /v1/broadcast", func(ctx context.Context, r *http.Request) (any, error) {
 		var q struct {
 			DiscoveryID string         `json:"discovery_id"`

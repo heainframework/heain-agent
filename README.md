@@ -94,7 +94,8 @@ Every call needs `Authorization: Bearer <token>`; a missing or wrong token gets 
 | `POST /v1/call` | Call another app over mTLS (`app`, `capability`, `method`, `path`, `body` or `body_b64`, `timeout_s`). |
 | `POST /v1/reason` | A reasoning record (spec 04); answers `record_id`. The input is hashed in the agent and never leaves it. |
 | `POST /v1/audit` | An audit event. |
-| `POST /v1/policy`, `GET /v1/policy/{id}` | A P5 proposal, and its state. |
+| `POST /v1/policy`, `GET /v1/policy/{id}` | A P5 proposal, and its state. A proposal may carry `params` (heain-core C29-b); its `category` may be left out when the manifest's `p5_actions` declares the type (C29-c). |
+| `POST /v1/policy/{id}/receipt` | A signed receipt for an approved proposal (heain-core C29-a): `{params, tenant}`, the same `params` as proposed. Answers the compact JWS with its `kid`, `route`, `k`, `approved_by`, `valid_until`; each receipt counts as one use. |
 | `POST /v1/broadcast`, `GET /v1/broadcasts` | P7 knowledge broadcasts. |
 | `POST /v1/journal`, `GET /v1/journal` | The offline journal. |
 | `POST /v1/seal`, `POST /v1/open`, `DELETE /v1/keys/{name}` | Seal and open data with a key held in core's KMS; the key never reaches the app. |
@@ -115,3 +116,9 @@ Docker is one way to package an app, never a requirement. `examples/python-ref` 
 - `Dockerfile`: `python:3.12-slim-bookworm` with the app and heain-agent (built on the host with CGO off), the agent as the entrypoint; it starts `python3 app.py` as before.
 - `conformance.docker.yaml`: the same checks as `conformance.yaml`, the app run as that image. From heain-sdk: `heain-conformance run --app examples/python-ref --conf conformance.docker.yaml`.
 - **Running it by hand:** `docker run --rm --init --network host -e HEAIN_CORE_URL -e HEAIN_CORE_ID -e HEAIN_CA -e HEAIN_CHAIN -e HEAIN_MANIFEST -e HEAIN_INSTANCE -e HEAIN_STATE_DIR -e HEAIN_ENROLL_TOKEN -e HEAIN_ENDPOINT_BASE -e HEAIN_LISTEN -v <dir with those files>:<same path> heain-agent-ref:conformance` -- in the foreground (no `-d`), on the host network, so the agent reaches its node's core over loopback.
+
+## heain-core C29 (2026-12-07)
+
+- The manifest may declare `p5_actions` (and `alerts`, `config_reads`), checked as core checks them (heain-sdk 1.7).
+- `POST /v1/policy` passes `params` to core; the category comes from `p5_actions` when left out.
+- `POST /v1/policy/{id}/receipt` returns a receipt signed with the tenant's key; the app checks nothing itself and never holds a key: a system outside the tree verifies the receipt with `GET /t/<tenant>/keys.json` on core's public listener.
