@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/heainframework/heain-sdk/core"
 	"github.com/heainframework/heain-sdk/heain"
 )
 
@@ -69,6 +70,16 @@ func fromSDK(err error) error {
 	var ae *apiErr
 	if errors.As(err, &ae) {
 		return ae
+	}
+	// heain-agent 1.2 (heain-core C38, Steward case): core's own refusal (4xx) reaches the app as core gave it --
+	// 400 bad_amount, 403 policy_rejected, 409 ... -- not as 502 core_error, so the app can see why
+	var e *core.Error
+	if errors.As(err, &e) && e.Status >= 400 && e.Status < 500 {
+		msg := e.Message
+		if msg == "" {
+			msg = err.Error()
+		}
+		return &apiErr{e.Status, orDefault(e.Code, "core_refused"), msg}
 	}
 	return &apiErr{http.StatusBadGateway, "core_error", err.Error()}
 }

@@ -122,3 +122,16 @@ Docker is one way to package an app, never a requirement. `examples/python-ref` 
 - The manifest may declare `p5_actions` (and `alerts`, `config_reads`), checked as core checks them (heain-sdk 1.7).
 - `POST /v1/policy` passes `params` to core; the category comes from `p5_actions` when left out.
 - `POST /v1/policy/{id}/receipt` returns a receipt signed with the tenant's key; the app checks nothing itself and never holds a key: a system outside the tree verifies the receipt with `GET /t/<tenant>/keys.json` on core's public listener.
+
+## heain-agent 1.2: heain-core C38 (2026-12-07)
+
+Builds with heain-sdk 1.8.
+
+- **Core's refusals pass through:** a 4xx from heain-core reaches the app as core gave it, with its code and message.
+  - Examples: `400 bad_amount` with the hint to send `direction` as its own param, `403 policy_rejected`, `409 not_overturnable`.
+  - Before 1.2 every core error came back as `502 core_error`, so the app could not see why it was refused.
+  - A 5xx from core, or a network error, is still `502 core_error`.
+- **While core is unreachable:** the app's non-formal endpoints keep answering a caller whose certificate core said was valid within the last 5 minutes (heain-sdk 1.8 `RevocationStaleTTL`).
+  - Formal endpoints still fail closed.
+  - This was found in the Steward MD case, scene T9.
+- **Test:** `TestFromSDKPassesCoreRefusals`.
