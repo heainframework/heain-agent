@@ -123,6 +123,15 @@ Docker is one way to package an app, never a requirement. `examples/python-ref` 
 - `POST /v1/policy` passes `params` to core; the category comes from `p5_actions` when left out.
 - `POST /v1/policy/{id}/receipt` returns a receipt signed with the tenant's key; the app checks nothing itself and never holds a key: a system outside the tree verifies the receipt with `GET /t/<tenant>/keys.json` on core's public listener.
 
+## heain-agent 1.3: heain-core C39 (2026-12-10)
+
+Builds with heain-sdk 1.9.
+
+- **Where a broadcast came from:** `GET /v1/broadcasts` now gives each entry the origin core set: `origin_node_id` (RAW form only), `origin_zone_id` and `origin_scope`.
+  - Before 1.3 these fields were dropped, so HEAIN Steward's regional master could not count different owners.
+  - From a core before C39 the fields are absent.
+- **Test:** `TestBroadcastKeepsOrigin`.
+
 ## heain-agent 1.2: heain-core C38 (2026-12-07)
 
 Builds with heain-sdk 1.8.
